@@ -7,6 +7,8 @@
 **An LLM gateway that switches your calls to a working model.**
 Your app asks for `smart`. Pointsman finds a model that is healthy, checks that the answer is usable, and only then sends it on.
 
+**[See the live demo](https://pointsman.onrender.com)** (free server: the first visit can take a minute to wake up)
+
 [![CI](https://github.com/elijaharasavilli/pointsman/actions/workflows/ci.yml/badge.svg)](https://github.com/elijaharasavilli/pointsman/actions/workflows/ci.yml)
 ![Python](https://img.shields.io/badge/Python-3.10%2B-12352b)
 ![License](https://img.shields.io/badge/license-MIT-12352b)
