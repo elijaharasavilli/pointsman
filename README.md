@@ -15,7 +15,7 @@ Your app asks for `smart`. Pointsman finds a model that is healthy, checks that 
 
 </div>
 
-https://github.com/user-attachments/assets/9e87d6f2-b8e4-466f-99ff-375222109f5b
+https://github.com/user-attachments/assets/ad37f74a-2ae7-448b-81d3-f77236708bcd
 
 ## Install and run it in ten seconds
 
