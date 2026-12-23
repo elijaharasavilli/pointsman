@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pointsman, live board</title>
+<meta name="theme-color" content="#12352b">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%2312352b'/><path d='M9 28V5' stroke='%23f1ead8' stroke-width='3'/><path d='M9 13 27 5l2 5-18 8z' fill='%23d8351f'/></svg>">
+<link rel="stylesheet" href="/static/board.css">
+</head>
+<body>
+<header class="wall">
+  <div class="brand"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M8 30V3" stroke="currentColor" stroke-width="3"/><path d="M8 12 27 4l2 5-19 8z" fill="#e0402a"/></svg>Pointsman</div>
+  <p class="contact" id="contact" role="status">Connecting</p>
+  <svg class="mast" id="mast" viewBox="0 0 330 336" aria-hidden="true">
+    <path d="M236 8v328" stroke="#efe8d6" stroke-width="15"/><path d="M241 20v316" stroke="#bfb79f" stroke-width="5"/>
+    <path d="m236-26 11 25h-22z" fill="#d8351f"/><circle cx="236" cy="4" r="9" fill="#d8351f"/>
+    <path d="M262 206v130M282 206v130M262 222h20m-20 26h20m-20 26h20m-20 26h20m-20 26h20M240 214h42" stroke="#0a1d17" stroke-width="4" fill="none"/>
+    <g class="blade"><path d="M236 138H42v40h194z" fill="#e0402a"/><path d="M72 138h24v40H72z" fill="#f5efdf"/><path d="M236 138H42v7h194z" fill="#ffffff2e"/>
+      <circle cx="274" cy="158" r="17" fill="#0a1d17"/><circle cx="274" cy="158" r="11" class="beam"/><circle cx="270" cy="154" r="3" fill="#fff9"/></g>
+    <circle cx="236" cy="158" r="13" fill="#0a1d17"/><circle cx="236" cy="158" r="5" fill="#c9a24b"/>
+  </svg>
+  <h1 id="headline">Waiting for the first call</h1>
+  <p class="figures" id="figures"></p>
+</header>
+<main>
+  <section id="lines" aria-label="Tracks"></section>
+  <div class="lower">
+    <section class="book" aria-labelledby="book-title">
+      <h2 id="book-title">Train register</h2>
+      <p class="hint">Every call, newest first. Questions and answers are never written down.</p>
+      <div id="register"></div>
+    </section>
+    <section class="tickets" aria-labelledby="ticket-title">
+      <h2 id="ticket-title">Season tickets</h2>
+      <p class="hint">One hole is a tenth of the budget.</p>
+      <div id="tickets"></div>
+    </section>
+  </div>
+</main>
+<dialog id="door">
+  <form method="dialog">
+    <h2>This cabin is locked</h2>
+    <p>Type the admin key from <code>settings.admin_key</code>. On the gateway's own computer no key is needed.</p>
+    <label>Admin key <input id="key" type="password" autocomplete="current-password" required></label>
+    <button>Open the board</button>
+  </form>
+</dialog>
+<script src="/static/board.js"></script>
+</body>
+</html>

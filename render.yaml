@@ -1,0 +1,10 @@
+# The public demo: the real gateway in front of invented models. No keys, nothing to pay.
+services:
+  - type: web
+    name: pointsman
+    runtime: python
+    plan: free
+    buildCommand: pip install .
+    startCommand: pointsman demo --host 0.0.0.0
+    healthCheckPath: /health
+    envVars: [{key: PYTHON_VERSION, value: 3.13.1}]

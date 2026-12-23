@@ -1,0 +1,35 @@
+# The gateway with shared limits (Redis), metrics (Prometheus) and a dashboard (Grafana).
+# Needs Docker Compose 2.23 or newer.  cp .env.example .env, fill it in, docker compose up
+services:
+  gateway:
+    build: .
+    env_file: .env
+    ports: ["8700:8700"]
+    volumes: ["./deploy/pointsman.yaml:/srv/pointsman.yaml:ro", "register:/data"]
+    depends_on: {redis: {condition: service_healthy}}
+    restart: unless-stopped
+  redis:
+    image: redis:7-alpine
+    command: redis-server --appendonly yes
+    volumes: ["limits:/data"]
+    healthcheck: {test: ["CMD", "redis-cli", "ping"], interval: 5s}
+    restart: unless-stopped
+  prometheus:
+    image: prom/prometheus:v3.0.0
+    configs: [{source: prometheus, target: /etc/prometheus/prometheus.yml}]
+    restart: unless-stopped
+  grafana:
+    image: grafana/grafana:11.3.0
+    ports: ["127.0.0.1:3000:3000"]   # only this computer: anyone who gets here may look
+    environment: {GF_AUTH_ANONYMOUS_ENABLED: "true", GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /dashboards/pointsman.json}
+    volumes: ["./deploy/grafana/provisioning:/etc/grafana/provisioning:ro", "./deploy/grafana/dashboards:/dashboards:ro"]
+    restart: unless-stopped
+configs:
+  prometheus:
+    content: |
+      global: {scrape_interval: 5s}
+      scrape_configs:
+        - job_name: pointsman
+          authorization: {credentials: "${POINTSMAN_ADMIN_KEY:?fill in .env first}"}
+          static_configs: [{targets: ["gateway:8700"]}]
+volumes: {register: {}, limits: {}}
