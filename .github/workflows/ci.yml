@@ -44,6 +44,6 @@ jobs:
       - run: docker build -t pointsman .
       - name: The image starts and answers
         run: |
-          docker run -d --name g -p 8700:8700 -e GEMINI_API_KEY=x -e GROQ_API_KEY=x -e MY_APP_KEY=x -e POINTSMAN_ADMIN_KEY=x \
+          docker run -d --name gateway -p 8700:8700 -e GEMINI_API_KEY=x -e GROQ_API_KEY=x -e MY_APP_KEY=x -e POINTSMAN_ADMIN_KEY=x \
             -v "$PWD/deploy/pointsman.yaml:/srv/pointsman.yaml:ro" pointsman
-          curl --retry 20 --retry-delay 1 --retry-all-errors -fsS localhost:8700/health || (docker logs g; exit 1)
+          curl --retry 20 --retry-delay 1 --retry-all-errors -fsS localhost:8700/health || (docker logs gateway; exit 1)
