@@ -1,0 +1,3 @@
+apiVersion: 1
+providers:
+  - {name: pointsman, type: file, options: {path: /dashboards}}
