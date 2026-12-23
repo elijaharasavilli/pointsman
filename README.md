@@ -13,6 +13,8 @@ Your app asks for `smart`. Pointsman finds a model that is healthy, checks that 
 
 </div>
 
+https://github.com/user-attachments/assets/9e87d6f2-b8e4-466f-99ff-375222109f5b
+
 ## Install and run it in ten seconds
 
 No key and no internet needed. The gateway is real, the models behind it are invented and fail on purpose.
