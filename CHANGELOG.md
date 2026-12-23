@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.1
+
+- A wrong or expired Gemini key now closes that model and the next one answers. Google reports it with code 400, which looked like the app's own mistake.
+- `pointsman check` gives models that think first enough room to answer.
+
 ## 0.1.0
 
 First version: failover with signals, answer checks, safe streams, Claude adapter, racing of slow models, JSON schema checks,

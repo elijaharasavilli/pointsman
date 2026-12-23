@@ -34,6 +34,9 @@ CONTEXT = re.compile(r"context[_ ]length|maximum context|too long|too many (inpu
 RETIRED = re.compile(r"model.*(not[_ ]found|does not exist|decommissioned|deprecated|no longer|not supported)|"
                      r"not_found_error", re.I | re.S)
 
+# Google answers a wrong or expired key, and a country it does not serve, with 400 instead of 401 or 403
+BAD_KEY = re.compile(r"API_KEY_(INVALID|EXPIRED)|api key (not valid|expired|not found)|invalid api key|location is not supported", re.I)
+
 RATE_LIMIT_CLOSED, QUOTA_CLOSED, RETIRED_CLOSED, AUTH_CLOSED = 10.0, 1800.0, 600.0, 600.0
 
 
@@ -75,7 +78,7 @@ def from_response(status: int, headers: Any, raw: str) -> Failure:
         if QUOTA.search(raw) and not (wait and wait < 120):  # a short wait means a per minute limit
             return fail("quota", wait or QUOTA_CLOSED)
         return fail("rate_limit", wait if wait is not None else RATE_LIMIT_CLOSED)
-    if status in (401, 403):
+    if status in (401, 403) or (status == 400 and BAD_KEY.search(raw)):
         return fail("auth", AUTH_CLOSED)
     if status == 404 or (status == 400 and RETIRED.search(raw)):
         return fail("retired", RETIRED_CLOSED)

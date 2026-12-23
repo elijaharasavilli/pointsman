@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "pointsman"
-version = "0.1.0"
+version = "0.1.1"
 description = "An LLM gateway that switches your calls to a working model: failover, answer checks, team budgets and rate limits."
 readme = "README.md"
 requires-python = ">=3.10"

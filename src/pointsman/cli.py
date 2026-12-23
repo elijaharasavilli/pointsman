@@ -82,7 +82,7 @@ async def _ping(config: Config) -> int:
             if kinds[t.id] == "embeddings":
                 await up.embeddings(t, {"input": "hello"}, 20)
             else:
-                body = {"messages": [{"role": "user", "content": "Reply with the word ok."}], "max_tokens": 200}
+                body = {"messages": [{"role": "user", "content": "Reply with the word ok."}], "max_tokens": 1000}  # models that think first need room
                 check(await up.chat(t, body, 20), body)
             print(f"  green  {t.id}  ({time.monotonic() - since:.1f} s)")
         except Failure as f:
