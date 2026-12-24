@@ -1,0 +1,21 @@
+# A tag like v0.2.0 puts this version on PyPI. No password: PyPI trusts this workflow (Account > Publishing on pypi.org).
+name: Release
+on:
+  push:
+    tags: ["v*"]
+permissions: {contents: read}
+jobs:
+  pypi:
+    runs-on: ubuntu-latest
+    environment: pypi
+    permissions: {id-token: write, contents: read}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - run: pip install build -e ".[dev]"
+      - run: ruff check . && pytest
+      - name: The tag and the version must be the same
+        run: python -c "import os, pointsman; assert os.environ['GITHUB_REF_NAME'] == 'v' + pointsman.__version__"
+      - run: python -m build
+      - uses: pypa/gh-action-pypi-publish@release/v1

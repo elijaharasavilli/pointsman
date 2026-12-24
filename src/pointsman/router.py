@@ -9,7 +9,7 @@ from contextlib import aclosing
 from dataclasses import dataclass, field
 from typing import Any
 
-from . import answers
+from . import answers, rules
 from .config import Route, Settings, Target
 from .failures import Failure
 from .signals import Signals
@@ -32,6 +32,7 @@ class Journey:
     attempts: list[Attempt] = field(default_factory=list)
     target: Target | None = None  # the track that answered
     started: float = field(default_factory=time.monotonic)
+    facts: dict[str, Any] = field(default_factory=dict)  # what the app knows, for the rules of the route
     on_attempt: Callable[[Attempt], None] | None = None
 
     def note(self, target: Target, result: str, detail: str, since: float) -> None:
@@ -94,10 +95,13 @@ class Router:
 
     # ------------------------------------------------------------------ the three kinds of calls
     async def chat(self, route: Route, body: dict[str, Any], journey: Journey) -> dict[str, Any]:
+        mine = rules.for_request(route.rules, body)
+
         async def attempt(target: Target, timeout: float) -> dict[str, Any]:
             answer = await self.up.chat(target, body, timeout)
             if self.s.check_answers:
                 answers.check(answer, body)
+            rules.check(answer, mine, journey.facts)
             return answer
         return await self._run(route, journey, attempt)
 
@@ -106,11 +110,14 @@ class Router:
 
     async def stream(self, route: Route, body: dict[str, Any], journey: Journey) -> Departure:
         """A stream whose beginning is already known to be healthy."""
+        mine = rules.for_request(route.rules, body)
+
         async def attempt(target: Target, timeout: float) -> Departure:
             source = self.up.stream(target, body, timeout)
             d = Departure(source, body)
             try:
-                await d.board(self.s.hold_chars if self.s.check_answers else 0, timeout)
+                await d.board(self.s.hold_chars if self.s.check_answers else 0, timeout, bool(mine))
+                rules.check(d.answer(), mine, journey.facts)
             except BaseException:
                 await source.aclose()
                 raise
@@ -229,14 +236,16 @@ class Departure:
         except asyncio.TimeoutError:  # noqa: UP041
             raise Failure("timeout", f"nothing said in {timeout:g} s", 504) from None
 
-    async def board(self, hold: int, timeout: float) -> None:
-        latest, whole = time.monotonic() + timeout, answers.wants_json(self.request)
+    async def board(self, hold: int, timeout: float, ruled: bool = False) -> None:
+        """`ruled`: a rule needs the complete tool call, so nothing leaves before the end."""
+        latest, whole = time.monotonic() + timeout, ruled or answers.wants_json(self.request)
         while (chunk := await self._next(latest, timeout)) is not None:
             self.held.append(chunk)
             self._read(chunk)
-            if hold == 0 or (len(self.text) >= hold and not self.calls and not whole):
+            if (hold == 0 and not ruled) or (0 < hold <= len(self.text) and not self.calls and not whole):
                 return
-        answers.check(self.answer(), self.request)  # short answers, tool calls and JSON are checked whole
+        if hold:
+            answers.check(self.answer(), self.request)  # short answers, tool calls and JSON are checked whole
 
     def answer(self) -> dict[str, Any]:
         """What was said so far, as one complete reply."""

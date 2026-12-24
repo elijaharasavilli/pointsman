@@ -19,7 +19,7 @@ from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, JSONResponse, Response, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 
-from . import __version__, answers
+from . import __version__, answers, rules
 from .config import Config, Route, Team, hash_key
 from .failures import Failure
 from .limits import LimitReached, Limits, MemoryStore, RedisStore, SafeStore, Ticket
@@ -224,6 +224,19 @@ def _sse(data: Any) -> bytes:
     return f"data: {data if isinstance(data, str) else json.dumps(data, ensure_ascii=False)}\n\n".encode()
 
 
+def _facts(route: Route, body: dict[str, Any]) -> dict[str, Any]:
+    """Take the facts for the rules out of the request, the models never see this field. A forgotten fact is the
+    app's mistake: saying so is safer than quietly skipping the rule."""
+    facts = body.pop("facts", None) or {}
+    if not isinstance(facts, dict):
+        raise ApiError(400, "invalid_request", "'facts' must be an object, like {\"demand_mw\": 910}")
+    missing = rules.missing_facts(rules.for_request(route.rules, body), facts)
+    if missing:
+        raise ApiError(400, "missing_facts", f"the rules of '{route.name}' need these facts: {', '.join(missing)}. "
+                                             f"With the OpenAI SDK: extra_body={{\"facts\": {{\"{missing[0]}\": ...}}}}")
+    return facts
+
+
 def create_app(gateway: Gateway) -> FastAPI:
     @asynccontextmanager
     async def lifespan(_: FastAPI) -> AsyncIterator[None]:
@@ -251,9 +264,11 @@ def _api(app: FastAPI, gw: Gateway) -> None:
         if not isinstance(body.get("messages"), list) or not body["messages"]:
             raise ApiError(400, "invalid_request", "'messages' must be a list with at least one message")
         route = gw.route_for(team, body.get("model"), "chat")
+        facts = _facts(route, body)
         ticket = await gw.enter(team, route, body)
         call = Call(new_id(), team.name, route.name, stream=bool(body.get("stream")))
         journey = gw.journey(call)
+        journey.facts = facts
         result = await gw.travel(gw.router.stream if call.stream else gw.router.chat, route, body, call, journey, ticket)
         if isinstance(result, Departure):
             async def never_left() -> None:

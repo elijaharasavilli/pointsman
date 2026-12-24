@@ -2,7 +2,7 @@
 
 # Pointsman
 
-<img src="docs/board.png" alt="The live board: a railway track panel where failing models show a red signal and calls switch to another track" width="100%" />
+<img src="https://raw.githubusercontent.com/elijaharasavilli/pointsman/main/docs/board.png" alt="The live board: a railway track panel where failing models show a red signal and calls switch to another track" width="100%" />
 
 **An LLM gateway that switches your calls to a working model.**
 Your app asks for `smart`. Pointsman finds a model that is healthy, checks that the answer is usable, and only then sends it on.
@@ -22,8 +22,7 @@ https://github.com/user-attachments/assets/ad37f74a-2ae7-448b-81d3-f77236708bcd
 No key and no internet needed. The gateway is real, the models behind it are invented and fail on purpose.
 
 ```bash
-git clone https://github.com/elijaharasavilli/pointsman && cd pointsman
-pip install -e .
+pip install pointsman          # or the newest code: pip install git+https://github.com/elijaharasavilli/pointsman
 pointsman demo        # then open http://127.0.0.1:8700
 ```
 
@@ -34,6 +33,11 @@ model on a 503, notice a retired model. Pointsman is that code once, outside the
 
 The part I care about most: **an HTTP 200 is not yet an answer.** Models also return blank replies, tool calls with cut-off JSON,
 calls to tools you never offered, and "JSON" that does not fit your schema. Pointsman treats those as failures and asks the next model.
+
+## Used for real
+
+Every AI call of my live project [Ask India's Data](https://ask-indias-data.onrender.com) goes through Pointsman.
+Its [public page](https://ask-indias-data.onrender.com/?switches) shows the real numbers, good or bad: calls saved by a switch, calls lost, speed and which model answered.
 
 ## Does it work? I tried to break it
 
@@ -57,6 +61,32 @@ Please read this table fairly:
 - Pointsman does not get 100 when every model is down. Then the app has to tell its user, and no gateway can do that for it.
 
 It adds 2 to 3 ms to a call on my 2-core test machine (`python proof/overhead.py`), where one process handles about 300 calls a second.
+
+## Rules: stop a lie that looks normal
+
+All checks of form have one hole. "240 megawatts" is a valid number, but the city needs 910. I learned this from my own game
+[Blackout](https://elijaharasavilli.github.io/blackout/): Pointsman 0.1 stopped 6 of 8 failures there, and a confident lie went through.
+A gateway can't know the truth. Your app does, so it can write the rule down and send the facts with the call:
+
+```yaml
+routes:
+  smart:
+    targets: [groq/YOUR-MODEL, gemini/YOUR-MODEL]
+    rules:
+      - {tool: set_power, must: "plant_mw >= facts.demand_mw", because: "the city needs more power"}
+      - {tool: refund,    must: "amount <= 500 and order_id in facts.my_orders"}
+```
+
+```python
+client.chat.completions.create(model="smart", messages=[...], tools=[...], extra_body={"facts": {"demand_mw": 910}})
+```
+
+An answer that breaks a rule never reaches the app, the next model is asked. The models never see the facts, and the log never shows the
+numbers. If the app forgets a fact it gets a clear error, because skipping a rule quietly would be worse. The language can only compare and
+count: no functions of your own, no files, no loops.
+
+`python proof/lie.py` asks 24 times while the first model lies: **0 right decisions without rules, 24 with rules.** It works because each
+decision there can be checked with a rule. Where you can't write one, a person has to look.
 
 ## Usage with your own models
 
@@ -152,6 +182,7 @@ ruff check . && pytest        # a fake internet plays every failure, no key need
 | `signals.py` | green, amber, red, and for how long |
 | `failures.py` | reads what a provider's error really means |
 | `answers.py` | is this answer usable? |
+| `rules.py` | the rules for tool arguments, a small and safe language |
 | `limits.py` | token buckets and budgets, in memory or in Redis |
 | `upstream.py`, `anthropic.py` | the calls to the models, and the Claude format |
 | `app.py`, `static/` | the API and the board |

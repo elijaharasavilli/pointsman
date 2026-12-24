@@ -11,6 +11,8 @@ from typing import Any
 
 import yaml
 
+from .rules import Rule, RuleError
+
 DEFAULT_FILE = "pointsman.yaml"
 KINDS = ("openai", "anthropic")
 
@@ -57,6 +59,7 @@ class Route:
     strategy: str = "order"  # order | fastest
     kind: str = "chat"  # chat | embeddings
     race_after: float = 0.0  # no answer after this many seconds: also ask the next track, the first answer wins (0 = off)
+    rules: list[Rule] = field(default_factory=list)  # what a tool call must fulfil before the app gets it
 
 
 @dataclass
@@ -183,7 +186,7 @@ def _routes(data: Any, providers: dict[str, Provider]) -> dict[str, Route]:
     out = {}
     for name, raw in data.items():
         where = f"routes.{name}"
-        r = _take({"targets": raw} if isinstance(raw, list) else raw, ["targets", "strategy", "kind", "race_after"], where)
+        r = _take({"targets": raw} if isinstance(raw, list) else raw, ["targets", "strategy", "kind", "race_after", "rules"], where)
         strategy, kind = r.get("strategy", "order"), r.get("kind", "chat")
         if strategy not in ("order", "fastest"):
             raise ConfigError(f"{where}: strategy must be order or fastest, got {strategy!r}")
@@ -194,7 +197,26 @@ def _routes(data: Any, providers: dict[str, Provider]) -> dict[str, Route]:
             raise ConfigError(f"{where}: needs at least one target")
         if kind == "embeddings":
             _check_embeddings(targets, where)
-        out[str(name)] = Route(str(name), targets, strategy, kind, _number(r, "race_after", 0, where))
+        out[str(name)] = Route(str(name), targets, strategy, kind, _number(r, "race_after", 0, where),
+                               _rules(r.get("rules"), kind, where))
+    return out
+
+
+def _rules(data: Any, kind: str, where: str) -> list[Rule]:
+    if data is None:
+        return []
+    if kind != "chat" or not isinstance(data, list):
+        raise ConfigError(f"{where}: rules must be a list, and only chat routes have them")
+    out = []
+    for i, raw in enumerate(data):
+        at = f"{where}.rules[{i}]"
+        r = _take(raw, ["tool", "must", "because"], at)
+        if not r.get("tool") or not r.get("must"):
+            raise ConfigError(f"{at}: needs 'tool' (its name) and 'must' (what has to be true)")
+        try:
+            out.append(Rule(str(r["tool"]), r["must"], str(r.get("because") or "")))
+        except RuleError as e:
+            raise ConfigError(f"{at}: {e}") from None
     return out
 
 

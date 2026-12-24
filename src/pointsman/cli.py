@@ -39,6 +39,11 @@ routes:
       - groq/openai/gpt-oss-20b
       - {use: gemini/gemini-3.5-flash-lite, input_price: 0, output_price: 0}   # USD per million tokens
 
+  # checked:                                  # rules for tool calls, the app sends the facts with extra_body
+  #   targets: [gemini/gemini-3.8-flash, groq/openai/gpt-oss-120b]
+  #   rules:
+  #     - {tool: refund, must: "amount <= 500 and order_id in facts.my_orders", because: "not your order"}
+
 # Without teams only this computer can call the gateway. Make a key with: pointsman key campusbot
 # teams:
 #   campusbot:
